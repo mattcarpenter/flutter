@@ -191,6 +191,7 @@ class AppBar extends StatefulWidget implements PreferredSizeWidget {
   AppBar({
     super.key,
     this.leading,
+    this.leadingPadding,
     this.automaticallyImplyLeading = true,
     this.title,
     this.actions,
@@ -753,6 +754,7 @@ class AppBar extends StatefulWidget implements PreferredSizeWidget {
   /// Defaults to zero.
   /// {@endtemplate}
   final EdgeInsetsGeometry? actionsPadding;
+  final EdgeInsetsDirectional? leadingPadding;
 
   bool _getEffectiveCenterTitle(ThemeData theme) {
     bool platformCenter() {
@@ -1092,8 +1094,13 @@ class _AppBarState extends State<AppBar> {
       );
     }
 
+    print('BOUT TO RENDERNAV TOOLBAR ---------------- leading padin: ${widget.leadingPadding}');
+
     final Widget toolbar = NavigationToolbar(
-      leading: leading,
+      leading: Padding(
+        padding: widget.leadingPadding ?? EdgeInsets.zero,
+        child: leading,
+      ),
       middle: title,
       trailing: actions,
       centerMiddle: widget._getEffectiveCenterTitle(theme),
@@ -1204,6 +1211,7 @@ class _AppBarState extends State<AppBar> {
 class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
   _SliverAppBarDelegate({
     required this.leading,
+    required this.leadingPadding,
     required this.automaticallyImplyLeading,
     required this.title,
     required this.actions,
@@ -1246,6 +1254,7 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
        _bottomHeight = bottom?.preferredSize.height ?? 0.0;
 
   final Widget? leading;
+  final EdgeInsetsDirectional? leadingPadding;
   final bool automaticallyImplyLeading;
   final Widget? title;
   final List<Widget>? actions;
@@ -1340,6 +1349,7 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
       child: AppBar(
         clipBehavior: clipBehavior,
         leading: leading,
+        leadingPadding: leadingPadding,
         automaticallyImplyLeading: automaticallyImplyLeading,
         title: effectiveTitle,
         actions: actions,
@@ -1515,6 +1525,7 @@ class SliverAppBar extends StatefulWidget {
   const SliverAppBar({
     super.key,
     this.leading,
+    this.leadingPadding,
     this.automaticallyImplyLeading = true,
     this.title,
     this.actions,
@@ -1584,6 +1595,7 @@ class SliverAppBar extends StatefulWidget {
   const SliverAppBar.medium({
     super.key,
     this.leading,
+    this.leadingPadding,
     this.automaticallyImplyLeading = true,
     this.title,
     this.actions,
@@ -1653,6 +1665,7 @@ class SliverAppBar extends StatefulWidget {
   const SliverAppBar.large({
     super.key,
     this.leading,
+    this.leadingPadding,
     this.automaticallyImplyLeading = true,
     this.title,
     this.actions,
@@ -1956,6 +1969,8 @@ class SliverAppBar extends StatefulWidget {
   /// This property is used to configure an [AppBar].
   final EdgeInsetsGeometry? actionsPadding;
 
+  final EdgeInsetsDirectional? leadingPadding;
+
   final _SliverAppVariant _variant;
 
   @override
@@ -2074,6 +2089,7 @@ class _SliverAppBarState extends State<SliverAppBar> with TickerProviderStateMix
         delegate: _SliverAppBarDelegate(
           vsync: this,
           leading: widget.leading,
+          leadingPadding: widget.leadingPadding,
           automaticallyImplyLeading: widget.automaticallyImplyLeading,
           title: widget.title,
           actions: widget.actions,
