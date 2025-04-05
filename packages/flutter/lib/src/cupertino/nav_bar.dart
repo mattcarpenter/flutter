@@ -3114,17 +3114,27 @@ class _NavigationBarComponentsTransition {
     final RenderBox box = bottomComponents.searchFieldKey.currentContext!.findRenderObject()! as RenderBox;
     final Offset position = box.localToGlobal(Offset.zero, ancestor: bottomNavBarBox);
 
+    // Create slide out animation (to the left or right based on text direction)
+    final bool isLTR = forwardDirection > 0;
+    final Tween<Offset> slideTween = Tween<Offset>(
+      begin: Offset.zero,
+      end: Offset(isLTR ? -0.3 : 0.3, 0.0),
+    );
+
     return Positioned(
       left: position.dx,
       top: position.dy,
       width: box.size.width,
       height: box.size.height,
-      child: FadeTransition(
-        opacity: fadeOut.animate(animation),
-        // Wrap with key to make it distinct from topSearchField
-        child: KeyedSubtree(
-          key: GlobalKey(),
-          child: bottomSearchField.child,
+      child: SlideTransition(
+        position: animation.drive(slideTween),
+        child: FadeTransition(
+          opacity: fadeOut.animate(animation),
+          // Wrap with key to make it distinct from topSearchField
+          child: KeyedSubtree(
+            key: GlobalKey(),
+            child: bottomSearchField.child,
+          ),
         ),
       ),
     );
@@ -3143,17 +3153,27 @@ class _NavigationBarComponentsTransition {
     final RenderBox box = topComponents.searchFieldKey.currentContext!.findRenderObject()! as RenderBox;
     final Offset position = box.localToGlobal(Offset.zero, ancestor: topNavBarBox);
 
+    // Create slide in animation (from the right or left based on text direction)
+    final bool isLTR = forwardDirection > 0;
+    final Tween<Offset> slideTween = Tween<Offset>(
+      begin: Offset(isLTR ? 0.3 : -0.3, 0.0),
+      end: Offset.zero,
+    );
+
     return Positioned(
       left: position.dx,
       top: position.dy,
       width: box.size.width,
       height: box.size.height,
-      child: FadeTransition(
-        opacity: fadeIn.animate(animation),
-        // Wrap with key to make it distinct from bottomSearchField
-        child: KeyedSubtree(
-          key: GlobalKey(),
-          child: topSearchField.child,
+      child: SlideTransition(
+        position: animation.drive(slideTween),
+        child: FadeTransition(
+          opacity: fadeIn.animate(animation),
+          // Wrap with key to make it distinct from bottomSearchField
+          child: KeyedSubtree(
+            key: GlobalKey(),
+            child: topSearchField.child,
+          ),
         ),
       ),
     );
