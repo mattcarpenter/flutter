@@ -13,6 +13,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../material.dart';
 import 'button.dart';
 import 'colors.dart';
 import 'constants.dart';
@@ -1127,7 +1128,7 @@ class _CupertinoSliverNavigationBarState extends State<CupertinoSliverNavigation
     _setupSearchableAnimation();
     if (widget._searchable) {
       assert(widget.searchField != null);
-      preferredSizeSearchField = _NavigationBarSearchField(searchField: widget.searchField!);
+      preferredSizeSearchField = _NavigationBarSearchField(searchField: widget.searchField!, componentsKeys: keys,);
     }
   }
 
@@ -1285,12 +1286,14 @@ class _CupertinoSliverNavigationBarState extends State<CupertinoSliverNavigation
                             animation: persistentHeightAnimation,
                             searchField: widget.searchField,
                             onSearchFieldTap: _onSearchFieldTap,
+                            componentsKeys: keys,
                           )
                           : _InactiveSearchableBottom(
                             animationController: _animationController,
                             animation: persistentHeightAnimation,
                             searchField: preferredSizeSearchField,
                             onSearchFieldTap: _onSearchFieldTap,
+                            componentsKeys: keys,
                           )
                       : widget.bottom) ??
                   const SizedBox.shrink(),
@@ -1752,7 +1755,8 @@ class _NavigationBarStaticComponentsKeys {
       backLabelKey = GlobalKey(debugLabel: 'Back label'),
       middleKey = GlobalKey(debugLabel: 'Middle'),
       trailingKey = GlobalKey(debugLabel: 'Trailing'),
-      largeTitleKey = GlobalKey(debugLabel: 'Large title');
+      largeTitleKey = GlobalKey(debugLabel: 'Large title'),
+      searchFieldKey = GlobalKey(debugLabel: 'Search field');
 
   final GlobalKey navBarBoxKey;
   final GlobalKey leadingKey;
@@ -1761,6 +1765,7 @@ class _NavigationBarStaticComponentsKeys {
   final GlobalKey middleKey;
   final GlobalKey trailingKey;
   final GlobalKey largeTitleKey;
+  final GlobalKey searchFieldKey;
 }
 
 // Based on various user Widgets and other parameters, construct KeyedSubtree
@@ -2231,18 +2236,25 @@ class _InactiveSearchableBottom extends StatelessWidget {
     required this.searchField,
     required this.onSearchFieldTap,
     required this.animation,
+    required this.componentsKeys,
   });
 
   final AnimationController animationController;
   final _NavigationBarSearchField? searchField;
   final Animation<double> animation;
   final void Function()? onSearchFieldTap;
+  final _NavigationBarStaticComponentsKeys componentsKeys;
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: animation,
-      child: GestureDetector(onTap: onSearchFieldTap, child: searchField),
+      child: GestureDetector(
+        onTap: onSearchFieldTap,
+        child: searchField != null
+            ? searchField
+            : const SizedBox.shrink(),
+      ),
       builder: (BuildContext context, Widget? child) {
         return LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
@@ -2276,12 +2288,14 @@ class _ActiveSearchableBottom extends StatelessWidget {
     required this.searchField,
     required this.animation,
     required this.onSearchFieldTap,
+    required this.componentsKeys,
   });
 
   final AnimationController animationController;
   final Widget? searchField;
   final Animation<double> animation;
   final void Function()? onSearchFieldTap;
+  final _NavigationBarStaticComponentsKeys componentsKeys;
 
   @override
   Widget build(BuildContext context) {
@@ -2290,7 +2304,14 @@ class _ActiveSearchableBottom extends StatelessWidget {
       child: Row(
         spacing: _kNavBarEdgePadding,
         children: <Widget>[
-          Expanded(child: searchField ?? const SizedBox.shrink()),
+          Expanded(
+            child: searchField != null
+                ? KeyedSubtree(
+              key: componentsKeys.searchFieldKey,
+              child: searchField!,
+            )
+                : const SizedBox.shrink(),
+          ),
           AnimatedBuilder(
             animation: animation,
             child: FadeTransition(
@@ -2313,11 +2334,12 @@ class _ActiveSearchableBottom extends StatelessWidget {
 /// The search field used in the expanded state of a
 /// [CupertinoSliverNavigationBar.search].
 class _NavigationBarSearchField extends StatelessWidget implements PreferredSizeWidget {
-  const _NavigationBarSearchField({required this.searchField});
+  const _NavigationBarSearchField({required this.searchField, required this.componentsKeys});
 
   static const double verticalPadding = 8.0;
   static const double searchFieldHeight = 35.0;
   final Widget searchField;
+  final _NavigationBarStaticComponentsKeys componentsKeys;
 
   @override
   Widget build(BuildContext context) {
@@ -2329,7 +2351,13 @@ class _NavigationBarSearchField extends StatelessWidget implements PreferredSize
             horizontal: _kNavBarEdgePadding,
             vertical: verticalPadding,
           ),
-          child: SizedBox(height: searchFieldHeight, child: searchField),
+            child: SizedBox(
+              height: searchFieldHeight,
+              child: KeyedSubtree(
+                key: componentsKeys.searchFieldKey, // This is the key addition
+                child: searchField,
+              ),
+            )
         ),
       ),
     );
@@ -2491,6 +2519,8 @@ class _NavigationBarTransition extends StatelessWidget {
       if (componentsTransition.topMiddle != null) componentsTransition.topMiddle!,
       if (componentsTransition.topLargeTitle != null) componentsTransition.topLargeTitle!,
       if (componentsTransition.topTrailing != null) componentsTransition.topTrailing!,
+      if (componentsTransition.bottomSearchField != null) componentsTransition.bottomSearchField!,
+      if (componentsTransition.topSearchField != null) componentsTransition.topSearchField!,
     ];
 
     // The actual outer box is big enough to contain both the bottom and top
@@ -3067,6 +3097,50 @@ class _NavigationBarComponentsTransition {
           overflow: TextOverflow.ellipsis,
           child: topLargeTitle.child,
         ),
+      ),
+    );
+  }
+
+  Widget? get bottomSearchField {
+    if (bottomComponents.searchFieldKey.currentContext == null) {
+      return null;
+    }
+
+    final KeyedSubtree? bottomSearchField = bottomComponents.searchFieldKey.currentWidget as KeyedSubtree?;
+
+    final RenderBox box = bottomComponents.searchFieldKey.currentContext!.findRenderObject()! as RenderBox;
+    final Offset position = box.localToGlobal(Offset.zero, ancestor: bottomNavBarBox);
+
+    return Positioned(
+      left: position.dx,
+      top: position.dy,
+      width: box.size.width,
+      height: box.size.height,
+      child: FadeTransition(
+        opacity: fadeOut.animate(animation),
+        child: bottomSearchField,
+      ),
+    );
+  }
+
+  Widget? get topSearchField {
+    if (topComponents.searchFieldKey.currentContext == null) {
+      return null;
+    }
+
+    final KeyedSubtree? topSearchField = topComponents.searchFieldKey.currentWidget as KeyedSubtree?;
+
+    final RenderBox box = topComponents.searchFieldKey.currentContext!.findRenderObject()! as RenderBox;
+    final Offset position = box.localToGlobal(Offset.zero, ancestor: topNavBarBox);
+
+    return Positioned(
+      left: position.dx,
+      top: position.dy,
+      width: box.size.width,
+      height: box.size.height,
+      child: FadeTransition(
+        opacity: fadeIn.animate(animation),
+        child: topSearchField,
       ),
     );
   }
