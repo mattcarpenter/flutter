@@ -1756,7 +1756,7 @@ class _NavigationBarStaticComponentsKeys {
       middleKey = GlobalKey(debugLabel: 'Middle'),
       trailingKey = GlobalKey(debugLabel: 'Trailing'),
       largeTitleKey = GlobalKey(debugLabel: 'Large title'),
-      searchFieldKey = GlobalKey(debugLabel: 'Search field');
+      searchFieldKey = GlobalKey();
 
   final GlobalKey navBarBoxKey;
   final GlobalKey leadingKey;
@@ -3107,6 +3107,9 @@ class _NavigationBarComponentsTransition {
     }
 
     final KeyedSubtree? bottomSearchField = bottomComponents.searchFieldKey.currentWidget as KeyedSubtree?;
+    if (bottomSearchField == null) {
+      return null;
+    }
 
     final RenderBox box = bottomComponents.searchFieldKey.currentContext!.findRenderObject()! as RenderBox;
     final Offset position = box.localToGlobal(Offset.zero, ancestor: bottomNavBarBox);
@@ -3118,7 +3121,11 @@ class _NavigationBarComponentsTransition {
       height: box.size.height,
       child: FadeTransition(
         opacity: fadeOut.animate(animation),
-        child: bottomSearchField,
+        // Wrap with key to make it distinct from topSearchField
+        child: KeyedSubtree(
+          key: GlobalKey(),
+          child: bottomSearchField.child,
+        ),
       ),
     );
   }
@@ -3129,6 +3136,9 @@ class _NavigationBarComponentsTransition {
     }
 
     final KeyedSubtree? topSearchField = topComponents.searchFieldKey.currentWidget as KeyedSubtree?;
+    if (topSearchField == null) {
+      return null;
+    }
 
     final RenderBox box = topComponents.searchFieldKey.currentContext!.findRenderObject()! as RenderBox;
     final Offset position = box.localToGlobal(Offset.zero, ancestor: topNavBarBox);
@@ -3140,7 +3150,11 @@ class _NavigationBarComponentsTransition {
       height: box.size.height,
       child: FadeTransition(
         opacity: fadeIn.animate(animation),
-        child: topSearchField,
+        // Wrap with key to make it distinct from bottomSearchField
+        child: KeyedSubtree(
+          key: GlobalKey(),
+          child: topSearchField.child,
+        ),
       ),
     );
   }
