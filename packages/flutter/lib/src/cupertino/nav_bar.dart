@@ -1761,7 +1761,8 @@ class _NavigationBarStaticComponentsKeys {
       middleKey = GlobalKey(debugLabel: 'Middle'),
       trailingKey = GlobalKey(debugLabel: 'Trailing'),
       largeTitleKey = GlobalKey(debugLabel: 'Large title'),
-      searchFieldKey = GlobalKey();
+      searchFieldKey = GlobalKey(),
+      cancelButtonKey = GlobalKey();
 
   final GlobalKey navBarBoxKey;
   final GlobalKey leadingKey;
@@ -1771,6 +1772,7 @@ class _NavigationBarStaticComponentsKeys {
   final GlobalKey trailingKey;
   final GlobalKey largeTitleKey;
   final GlobalKey searchFieldKey;
+  final GlobalKey cancelButtonKey;
 }
 
 // Based on various user Widgets and other parameters, construct KeyedSubtree
@@ -2321,7 +2323,10 @@ class _ActiveSearchableBottom extends StatelessWidget {
             animation: animation,
             child: FadeTransition(
               opacity: Tween<double>(begin: 0.0, end: 1.0).animate(animationController),
-              child: _CancelButton(onPressed: onSearchFieldTap),
+              child: KeyedSubtree(
+                key: componentsKeys.cancelButtonKey,
+                child: _CancelButton(onPressed: onSearchFieldTap),
+              ),
             ),
             builder: (BuildContext context, Widget? child) {
               return SizedBox(
@@ -2520,7 +2525,7 @@ class _NavigationBarTransition extends StatelessWidget {
         },
       ),
 
-      // When in search mode on the bottom layer, render search field early so it's below other components
+      // When in search mode, always include the search field
       if (bottomInSearchMode && componentsTransition.bottomSearchField != null)
         componentsTransition.bottomSearchField!,
 
@@ -2553,6 +2558,12 @@ class _NavigationBarTransition extends StatelessWidget {
         componentsTransition.bottomSearchField!,
       if (componentsTransition.topSearchField != null)
         componentsTransition.topSearchField!,
+        
+      // Add cancel buttons to the transition when in search mode  
+      if (bottomInSearchMode && componentsTransition.bottomCancelButton != null)
+        componentsTransition.bottomCancelButton!,
+      if (componentsTransition.topCancelButton != null)
+        componentsTransition.topCancelButton!,
     ];
 
     // The actual outer box is big enough to contain both the bottom and top
@@ -2595,8 +2606,8 @@ class _NavigationBarTransition extends StatelessWidget {
 class _NavigationBarComponentsTransition {
   _NavigationBarComponentsTransition({
     required this.animation,
-    required _TransitionableNavigationBar bottomNavBar,
-    required _TransitionableNavigationBar topNavBar,
+    required this.bottomNavBar,
+    required this.topNavBar,
     required TextDirection directionality,
   }) : bottomComponents = bottomNavBar.componentsKeys,
        topComponents = topNavBar.componentsKeys,
@@ -2621,6 +2632,8 @@ class _NavigationBarComponentsTransition {
   static final Animatable<double> fadeIn = Tween<double>(begin: 0.0, end: 1.0);
 
   final Animation<double> animation;
+  final _TransitionableNavigationBar bottomNavBar;
+  final _TransitionableNavigationBar topNavBar;
   final _NavigationBarStaticComponentsKeys bottomComponents;
   final _NavigationBarStaticComponentsKeys topComponents;
 
@@ -3211,6 +3224,83 @@ class _NavigationBarComponentsTransition {
               key: GlobalKey(),
               child: topSearchField.child,
             ),
+          ),
+        ),
+      ),
+    );
+  }
+  
+  // Add support for cancel button animation during transitions
+  Widget? get bottomCancelButton {
+    if (!bottomNavBar.searchIsActive || bottomComponents.cancelButtonKey.currentContext == null) {
+      return null;
+    }
+    
+    final KeyedSubtree? cancelButton = bottomComponents.cancelButtonKey.currentWidget as KeyedSubtree?;
+    if (cancelButton == null) {
+      return null;
+    }
+    
+    final RenderBox box = bottomComponents.cancelButtonKey.currentContext!.findRenderObject()! as RenderBox;
+    final Offset position = box.localToGlobal(Offset.zero, ancestor: bottomNavBarBox);
+    
+    // Create slide out animation (to the left or right based on text direction)
+    final bool isLTR = forwardDirection > 0;
+    final Tween<Offset> slideTween = Tween<Offset>(
+      begin: Offset.zero,
+      end: Offset(isLTR ? -1.3 : 1, 0.0),
+    );
+    
+    return Positioned(
+      left: position.dx,
+      top: position.dy,
+      width: box.size.width,
+      height: box.size.height,
+      child: SlideTransition(
+        position: animation.drive(slideTween),
+        child: FadeTransition(
+          opacity: fadeOut.animate(animation),
+          child: KeyedSubtree(
+            key: GlobalKey(),
+            child: cancelButton.child,
+          ),
+        ),
+      ),
+    );
+  }
+  
+  Widget? get topCancelButton {
+    if (!topNavBar.searchIsActive || topComponents.cancelButtonKey.currentContext == null) {
+      return null;
+    }
+    
+    final KeyedSubtree? cancelButton = topComponents.cancelButtonKey.currentWidget as KeyedSubtree?;
+    if (cancelButton == null) {
+      return null;
+    }
+    
+    final RenderBox box = topComponents.cancelButtonKey.currentContext!.findRenderObject()! as RenderBox;
+    final Offset position = box.localToGlobal(Offset.zero, ancestor: topNavBarBox);
+    
+    // Create slide in animation (from the right or left based on text direction)
+    final bool isLTR = forwardDirection > 0;
+    final Tween<Offset> slideTween = Tween<Offset>(
+      begin: Offset(isLTR ? 1 : -1, 0.0),
+      end: Offset.zero,
+    );
+    
+    return Positioned(
+      left: position.dx,
+      top: position.dy,
+      width: box.size.width,
+      height: box.size.height,
+      child: SlideTransition(
+        position: animation.drive(slideTween),
+        child: FadeTransition(
+          opacity: fadeIn.animate(animation),
+          child: KeyedSubtree(
+            key: GlobalKey(),
+            child: cancelButton.child,
           ),
         ),
       ),
