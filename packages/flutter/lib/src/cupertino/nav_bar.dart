@@ -3118,7 +3118,7 @@ class _NavigationBarComponentsTransition {
     final bool isLTR = forwardDirection > 0;
     final Tween<Offset> slideTween = Tween<Offset>(
       begin: Offset.zero,
-      end: Offset(isLTR ? -0.3 : 0.3, 0.0),
+      end: Offset(isLTR ? -1.3 : 1, 0.0), //0.3 or -0.3
     );
 
     return Positioned(
@@ -3131,9 +3131,12 @@ class _NavigationBarComponentsTransition {
         child: FadeTransition(
           opacity: fadeOut.animate(animation),
           // Wrap with key to make it distinct from topSearchField
-          child: KeyedSubtree(
-            key: GlobalKey(),
-            child: bottomSearchField.child,
+          // Prevent focus during transitions to avoid keyboard popping up
+          child: ExcludeFocus(
+            child: KeyedSubtree(
+              key: GlobalKey(),
+              child: bottomSearchField.child,
+            ),
           ),
         ),
       ),
@@ -3156,7 +3159,7 @@ class _NavigationBarComponentsTransition {
     // Create slide in animation (from the right or left based on text direction)
     final bool isLTR = forwardDirection > 0;
     final Tween<Offset> slideTween = Tween<Offset>(
-      begin: Offset(isLTR ? 0.3 : -0.3, 0.0),
+      begin: Offset(isLTR ? 1 : -1, 0.0), // 0.3 and -0.3
       end: Offset.zero,
     );
 
@@ -3170,9 +3173,12 @@ class _NavigationBarComponentsTransition {
         child: FadeTransition(
           opacity: fadeIn.animate(animation),
           // Wrap with key to make it distinct from bottomSearchField
-          child: KeyedSubtree(
-            key: GlobalKey(),
-            child: topSearchField.child,
+          // Prevent focus during transitions to avoid keyboard popping up
+          child: ExcludeFocus(
+            child: KeyedSubtree(
+              key: GlobalKey(),
+              child: topSearchField.child,
+            ),
           ),
         ),
       ),
