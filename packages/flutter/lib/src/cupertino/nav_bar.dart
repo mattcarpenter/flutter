@@ -1128,7 +1128,20 @@ class _CupertinoSliverNavigationBarState extends State<CupertinoSliverNavigation
     _setupSearchableAnimation();
     if (widget._searchable) {
       assert(widget.searchField != null);
-      preferredSizeSearchField = _NavigationBarSearchField(searchField: widget.searchField!, componentsKeys: keys,);
+      
+      // Ensure the search field won't autofocus
+      Widget searchFieldWidget = widget.searchField!;
+      
+      // Wrap in ExcludeFocus to prevent any accidental focus during initialization
+      searchFieldWidget = ExcludeFocus(
+        excluding: true,
+        child: searchFieldWidget,
+      );
+      
+      preferredSizeSearchField = _NavigationBarSearchField(
+        searchField: searchFieldWidget, 
+        componentsKeys: keys,
+      );
     }
   }
 
@@ -1226,7 +1239,46 @@ class _CupertinoSliverNavigationBarState extends State<CupertinoSliverNavigation
     if (widget.onSearchableBottomTap != null) {
       widget.onSearchableBottomTap!(!searchIsActive);
     }
+    
+    final bool wasInactive = !searchIsActive;
     _animationController.toggle();
+    
+    // When activating search, wait for animation to complete and then focus
+    if (wasInactive) {
+      // Wait for animation to be well underway before requesting focus
+      Future<void>.delayed(const Duration(milliseconds: 300), () {
+        if (!mounted) return;
+        
+        // Find the focused search field and request focus
+        final BuildContext? searchContext = keys.searchFieldKey.currentContext;
+        if (searchContext == null) return;
+        
+        // Find the EditableText widget and request focus
+        EditableText? editableText;
+        searchContext.visitChildElements((Element element) {
+          if (editableText != null) return;
+          
+          // Check for EditableText and extract its focus node
+          if (element.widget is EditableText) {
+            editableText = element.widget as EditableText;
+            return;
+          }
+          
+          // Recursively search for EditableText
+          element.visitChildElements((child) {
+            if (child.widget is EditableText) {
+              editableText = child.widget as EditableText;
+            }
+          });
+        });
+        
+        // Request focus if we found an EditableText
+        final FocusNode? focusNode = editableText?.focusNode;
+        if (focusNode != null) {
+          focusNode.requestFocus();
+        }
+      });
+    }
   }
 
   @override
@@ -2315,6 +2367,8 @@ class _ActiveSearchableBottom extends StatelessWidget {
             child: searchField != null
                 ? KeyedSubtree(
               key: componentsKeys.searchFieldKey,
+              // Allow interactions in active state, but don't autofocus
+              // The searchField will be focused by _onSearchFieldTap
               child: searchField!,
             )
                 : const SizedBox.shrink(),
@@ -2353,23 +2407,19 @@ class _NavigationBarSearchField extends StatelessWidget implements PreferredSize
 
   @override
   Widget build(BuildContext context) {
-    return AbsorbPointer(
-      child: FocusableActionDetector(
-        descendantsAreFocusable: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: _kNavBarEdgePadding,
-            vertical: verticalPadding,
-          ),
-            child: SizedBox(
-              height: searchFieldHeight,
-              child: KeyedSubtree(
-                key: componentsKeys.searchFieldKey, // This is the key addition
-                child: searchField,
-              ),
-            )
-        ),
+    // Use AbsorbPointer to prevent inadvertent focus when not active
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: _kNavBarEdgePadding,
+        vertical: verticalPadding,
       ),
+      child: SizedBox(
+        height: searchFieldHeight,
+        child: KeyedSubtree(
+          key: componentsKeys.searchFieldKey,
+          child: AbsorbPointer(child: searchField),
+        ),
+      )
     );
   }
 
