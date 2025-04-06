@@ -1303,6 +1303,7 @@ class _CupertinoSliverNavigationBarState extends State<CupertinoSliverNavigation
                       : widget.bottomMode ?? NavigationBarBottomMode.automatic,
               bottomHeight: _bottomHeight,
               controller: _animationController,
+              searchIsActive: searchIsActive, // Pass search state
             ),
           );
         },
@@ -1334,6 +1335,7 @@ class _LargeTitleNavigationBarSliverDelegate extends SliverPersistentHeaderDeleg
     required this.bottomMode,
     required this.bottomHeight,
     required this.controller,
+    required this.searchIsActive,
   });
 
   final _NavigationBarStaticComponentsKeys keys;
@@ -1355,6 +1357,7 @@ class _LargeTitleNavigationBarSliverDelegate extends SliverPersistentHeaderDeleg
   final NavigationBarBottomMode bottomMode;
   final double bottomHeight;
   final AnimationController controller;
+  final bool searchIsActive;
 
   @override
   double get minExtent =>
@@ -1500,6 +1503,7 @@ class _LargeTitleNavigationBarSliverDelegate extends SliverPersistentHeaderDeleg
         border: effectiveBorder,
         hasUserMiddle: userMiddle != null && (alwaysShowMiddle || !showLargeTitle),
         largeExpanded: showLargeTitle,
+        searchIsActive: searchIsActive, // Pass the existing boolean directly
         child: navBar,
       ),
     );
@@ -1523,7 +1527,8 @@ class _LargeTitleNavigationBarSliverDelegate extends SliverPersistentHeaderDeleg
         bottom != oldDelegate.bottom ||
         bottomMode != oldDelegate.bottomMode ||
         bottomHeight != oldDelegate.bottomHeight ||
-        controller != oldDelegate.controller;
+        controller != oldDelegate.controller ||
+        searchIsActive != oldDelegate.searchIsActive;
   }
 }
 
@@ -2386,6 +2391,7 @@ class _TransitionableNavigationBar extends StatelessWidget {
     required this.hasUserMiddle,
     required this.largeExpanded,
     required this.child,
+    this.searchIsActive = false, // Add parameter for search state
   }) : assert(!largeExpanded || largeTitleTextStyle != null),
        super(key: componentsKeys.navBarBoxKey);
 
@@ -2398,6 +2404,7 @@ class _TransitionableNavigationBar extends StatelessWidget {
   final bool hasUserMiddle;
   final bool largeExpanded;
   final Widget child;
+  final bool searchIsActive; // Store whether search is active
 
   RenderBox get renderBox {
     final RenderBox box =
@@ -2490,16 +2497,13 @@ class _NavigationBarTransition extends StatelessWidget {
           directionality: Directionality.of(context),
         );
 
-    // Create a better detector for search mode that doesn't incorrectly hide components
-    // Get access to the actual CupertinoSliverNavigationBar state if possible
+      // Check if bottom nav bar was in search mode directly from the state we passed through
     final bool bottomHasActiveSearchField = componentsTransition.bottomSearchField != null &&
-                             componentsTransition.bottomComponents.searchFieldKey.currentContext != null;
-                             
-    // More accurate detection - only consider "in search mode" if search field is present AND positioned for search
-    final bool bottomInSearchMode = bottomHasActiveSearchField &&
-                                    // Additional checks could go here if needed
-                                    true;
-  
+                                componentsTransition.bottomComponents.searchFieldKey.currentContext != null;
+    
+    // Use the searchIsActive state that we passed through the _TransitionableNavigationBar
+    final bool bottomInSearchMode = bottomNavBar.searchIsActive;
+
   final List<Widget> children = <Widget>[
       // Draw an empty navigation bar box with changing shape behind all the
       // moving components without any components inside it itself.
@@ -2515,21 +2519,27 @@ class _NavigationBarTransition extends StatelessWidget {
           );
         },
       ),
-      
+
       // When in search mode on the bottom layer, render search field early so it's below other components
-      if (bottomInSearchMode && componentsTransition.bottomSearchField != null) 
+      if (bottomInSearchMode && componentsTransition.bottomSearchField != null)
         componentsTransition.bottomSearchField!,
-      
+
       // Always show the large title component - it needs to be visible for the transition effect
       if (componentsTransition.bottomLargeTitle != null) componentsTransition.bottomLargeTitle!,
-      
+
       // Draw other bottom components except when in search mode
       if (!bottomInSearchMode && componentsTransition.bottomBackChevron != null) componentsTransition.bottomBackChevron!,
       if (!bottomInSearchMode && componentsTransition.bottomBackLabel != null) componentsTransition.bottomBackLabel!,
       if (!bottomInSearchMode && componentsTransition.bottomLeading != null) componentsTransition.bottomLeading!,
       if (!bottomInSearchMode && componentsTransition.bottomMiddle != null) componentsTransition.bottomMiddle!,
       if (!bottomInSearchMode && componentsTransition.bottomTrailing != null) componentsTransition.bottomTrailing!,
-      
+
+      /*if (componentsTransition.bottomBackChevron != null) componentsTransition.bottomBackChevron!,
+      if (componentsTransition.bottomBackLabel != null) componentsTransition.bottomBackLabel!,
+      if (componentsTransition.bottomLeading != null) componentsTransition.bottomLeading!,
+      if (componentsTransition.bottomMiddle != null) componentsTransition.bottomMiddle!,
+      if (componentsTransition.bottomTrailing != null) componentsTransition.bottomTrailing!,*/
+
       // Draw top components on top of the bottom components.
       if (componentsTransition.topLeading != null) componentsTransition.topLeading!,
       if (componentsTransition.topBackChevron != null) componentsTransition.topBackChevron!,
@@ -2537,11 +2547,11 @@ class _NavigationBarTransition extends StatelessWidget {
       if (componentsTransition.topMiddle != null) componentsTransition.topMiddle!,
       if (componentsTransition.topLargeTitle != null) componentsTransition.topLargeTitle!,
       if (componentsTransition.topTrailing != null) componentsTransition.topTrailing!,
-      
+
       // When not in search mode, render search fields last
-      if (!bottomInSearchMode && componentsTransition.bottomSearchField != null) 
+      if (!bottomInSearchMode && componentsTransition.bottomSearchField != null)
         componentsTransition.bottomSearchField!,
-      if (componentsTransition.topSearchField != null) 
+      if (componentsTransition.topSearchField != null)
         componentsTransition.topSearchField!,
     ];
 
