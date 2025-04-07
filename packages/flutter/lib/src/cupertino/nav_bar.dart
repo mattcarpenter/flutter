@@ -70,7 +70,7 @@ const double _kSearchFieldCancelButtonWidth = 65.0;
 
 /// The duration of the animation when the search field in
 /// [CupertinoSliverNavigationBar.search] is tapped.
-const Duration _kNavBarSearchDuration = Duration(milliseconds: 300);
+const Duration _kNavBarSearchDuration = Duration(milliseconds: 200);
 
 /// Title text transfer fade.
 const Duration _kNavBarTitleFadeDuration = Duration(milliseconds: 150);
@@ -1128,18 +1128,18 @@ class _CupertinoSliverNavigationBarState extends State<CupertinoSliverNavigation
     _setupSearchableAnimation();
     if (widget._searchable) {
       assert(widget.searchField != null);
-      
+
       // Ensure the search field won't autofocus
       Widget searchFieldWidget = widget.searchField!;
-      
+
       // Wrap in ExcludeFocus to prevent any accidental focus during initialization
       searchFieldWidget = ExcludeFocus(
         excluding: true,
         child: searchFieldWidget,
       );
-      
+
       preferredSizeSearchField = _NavigationBarSearchField(
-        searchField: searchFieldWidget, 
+        searchField: searchFieldWidget,
         componentsKeys: keys,
       );
     }
@@ -1239,31 +1239,31 @@ class _CupertinoSliverNavigationBarState extends State<CupertinoSliverNavigation
     if (widget.onSearchableBottomTap != null) {
       widget.onSearchableBottomTap!(!searchIsActive);
     }
-    
+
     final bool wasInactive = !searchIsActive;
     _animationController.toggle();
-    
+
     // When activating search, wait for animation to complete and then focus
     if (wasInactive) {
       // Wait for animation to be well underway before requesting focus
       Future<void>.delayed(const Duration(milliseconds: 300), () {
         if (!mounted) return;
-        
+
         // Find the focused search field and request focus
         final BuildContext? searchContext = keys.searchFieldKey.currentContext;
         if (searchContext == null) return;
-        
+
         // Find the EditableText widget and request focus
         EditableText? editableText;
         searchContext.visitChildElements((Element element) {
           if (editableText != null) return;
-          
+
           // Check for EditableText and extract its focus node
           if (element.widget is EditableText) {
             editableText = element.widget as EditableText;
             return;
           }
-          
+
           // Recursively search for EditableText
           element.visitChildElements((child) {
             if (child.widget is EditableText) {
@@ -1271,7 +1271,7 @@ class _CupertinoSliverNavigationBarState extends State<CupertinoSliverNavigation
             }
           });
         });
-        
+
         // Request focus if we found an EditableText
         final FocusNode? focusNode = editableText?.focusNode;
         if (focusNode != null) {
@@ -2555,7 +2555,7 @@ class _NavigationBarTransition extends StatelessWidget {
       // Check if bottom nav bar was in search mode directly from the state we passed through
     final bool bottomHasActiveSearchField = componentsTransition.bottomSearchField != null &&
                                 componentsTransition.bottomComponents.searchFieldKey.currentContext != null;
-    
+
     // Use the searchIsActive state that we passed through the _TransitionableNavigationBar
     final bool bottomInSearchMode = bottomNavBar.searchIsActive;
 
@@ -2608,8 +2608,8 @@ class _NavigationBarTransition extends StatelessWidget {
         componentsTransition.bottomSearchField!,
       if (componentsTransition.topSearchField != null)
         componentsTransition.topSearchField!,
-        
-      // Add cancel buttons to the transition when in search mode  
+
+      // Add cancel buttons to the transition when in search mode
       if (bottomInSearchMode && componentsTransition.bottomCancelButton != null)
         componentsTransition.bottomCancelButton!,
       if (componentsTransition.topCancelButton != null)
@@ -3279,28 +3279,28 @@ class _NavigationBarComponentsTransition {
       ),
     );
   }
-  
+
   // Add support for cancel button animation during transitions
   Widget? get bottomCancelButton {
     if (!bottomNavBar.searchIsActive || bottomComponents.cancelButtonKey.currentContext == null) {
       return null;
     }
-    
+
     final KeyedSubtree? cancelButton = bottomComponents.cancelButtonKey.currentWidget as KeyedSubtree?;
     if (cancelButton == null) {
       return null;
     }
-    
+
     final RenderBox box = bottomComponents.cancelButtonKey.currentContext!.findRenderObject()! as RenderBox;
     final Offset position = box.localToGlobal(Offset.zero, ancestor: bottomNavBarBox);
-    
+
     // Create slide out animation (to the left or right based on text direction)
     final bool isLTR = forwardDirection > 0;
     final Tween<Offset> slideTween = Tween<Offset>(
       begin: Offset.zero,
       end: Offset(isLTR ? -1.3 : 1, 0.0),
     );
-    
+
     return Positioned(
       left: position.dx,
       top: position.dy,
@@ -3318,27 +3318,27 @@ class _NavigationBarComponentsTransition {
       ),
     );
   }
-  
+
   Widget? get topCancelButton {
     if (!topNavBar.searchIsActive || topComponents.cancelButtonKey.currentContext == null) {
       return null;
     }
-    
+
     final KeyedSubtree? cancelButton = topComponents.cancelButtonKey.currentWidget as KeyedSubtree?;
     if (cancelButton == null) {
       return null;
     }
-    
+
     final RenderBox box = topComponents.cancelButtonKey.currentContext!.findRenderObject()! as RenderBox;
     final Offset position = box.localToGlobal(Offset.zero, ancestor: topNavBarBox);
-    
+
     // Create slide in animation (from the right or left based on text direction)
     final bool isLTR = forwardDirection > 0;
     final Tween<Offset> slideTween = Tween<Offset>(
       begin: Offset(isLTR ? 1 : -1, 0.0),
       end: Offset.zero,
     );
-    
+
     return Positioned(
       left: position.dx,
       top: position.dy,
