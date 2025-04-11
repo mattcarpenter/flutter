@@ -1120,10 +1120,33 @@ class _CupertinoSliverNavigationBarState extends State<CupertinoSliverNavigation
   late Animation<double> persistentHeightAnimation;
   late Animation<double> largeTitleHeightAnimation;
   bool searchIsActive = false;
+  String? _currentSearchText;
+
+  void _extractSearchText() {
+    if (!widget._searchable || widget.searchField == null) {
+      return;
+    }
+
+    if (widget.searchField is CupertinoSearchTextField) {
+      final searchField = widget.searchField as CupertinoSearchTextField;
+      if (searchField.controller != null) {
+        _currentSearchText = searchField.controller!.text;
+      }
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+
+    // Setup listener if searchable
+    if (widget._searchable && widget.searchField is CupertinoSearchTextField) {
+      final searchField = widget.searchField as CupertinoSearchTextField;
+      if (searchField.controller != null) {
+        searchField.controller!.addListener(_extractSearchText);
+      }
+    }
+
     keys = _NavigationBarStaticComponentsKeys();
     _setupSearchableAnimation();
     if (widget._searchable) {
@@ -1159,6 +1182,14 @@ class _CupertinoSliverNavigationBarState extends State<CupertinoSliverNavigation
       _scrollableState?.position.isScrollingNotifier.removeListener(_handleScrollChange);
     }
     _animationController.dispose();
+
+    if (widget._searchable && widget.searchField is CupertinoSearchTextField) {
+      final searchField = widget.searchField as CupertinoSearchTextField;
+      if (searchField.controller != null) {
+        searchField.controller!.removeListener(_extractSearchText);
+      }
+    }
+
     super.dispose();
   }
 
@@ -1313,6 +1344,7 @@ class _CupertinoSliverNavigationBarState extends State<CupertinoSliverNavigation
             delegate: _LargeTitleNavigationBarSliverDelegate(
               keys: keys,
               components: components,
+              searchText: _currentSearchText,
               userMiddle: widget.middle,
               backgroundColor:
                   CupertinoDynamicColor.maybeResolve(widget.backgroundColor, context) ??
@@ -1388,6 +1420,7 @@ class _LargeTitleNavigationBarSliverDelegate extends SliverPersistentHeaderDeleg
     required this.bottomHeight,
     required this.controller,
     required this.searchIsActive,
+    this.searchText,
   });
 
   final _NavigationBarStaticComponentsKeys keys;
@@ -1410,6 +1443,7 @@ class _LargeTitleNavigationBarSliverDelegate extends SliverPersistentHeaderDeleg
   final double bottomHeight;
   final AnimationController controller;
   final bool searchIsActive;
+  final String? searchText;
 
   @override
   double get minExtent =>
@@ -1556,6 +1590,7 @@ class _LargeTitleNavigationBarSliverDelegate extends SliverPersistentHeaderDeleg
         hasUserMiddle: userMiddle != null && (alwaysShowMiddle || !showLargeTitle),
         largeExpanded: showLargeTitle,
         searchIsActive: searchIsActive, // Pass the existing boolean directly
+        searchText: searchText,
         child: navBar,
       ),
     );
@@ -2447,6 +2482,7 @@ class _TransitionableNavigationBar extends StatelessWidget {
     required this.largeExpanded,
     required this.child,
     this.searchIsActive = false, // Add parameter for search state
+    this.searchText,
   }) : assert(!largeExpanded || largeTitleTextStyle != null),
        super(key: componentsKeys.navBarBoxKey);
 
@@ -2460,6 +2496,7 @@ class _TransitionableNavigationBar extends StatelessWidget {
   final bool largeExpanded;
   final Widget child;
   final bool searchIsActive; // Store whether search is active
+  final String? searchText;
 
   RenderBox get renderBox {
     final RenderBox box =
