@@ -1852,7 +1852,11 @@ class _PersistentNavigationBar extends StatelessWidget {
     }
 
     Widget paddedToolbar = NavigationToolbar(
-      leading: leading,
+      leading: leading != null ?
+        Padding(
+          padding: padding != null ? padding! : EdgeInsets.zero,
+          child: leading,
+        ) : null,
       middle: middle,
       trailing: components.trailing,
       middleSpacing: 6.0,
